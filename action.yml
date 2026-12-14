@@ -116,9 +116,11 @@ runs:
       run: bash "$GITHUB_ACTION_PATH/scripts/scan.sh"
 
     # Runs after a failed scan too (findings are a failure), but never when
-    # the guard refused or skipped the run.
+    # the guard refused or skipped the run. Not on a cancelled run: with
+    # cancel-in-progress, a cancelled older run could otherwise mark the
+    # comment as having no results after the newer run had already posted.
     - name: Comment on the pull request
-      if: always() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' && github.event_name == 'pull_request'
+      if: ${{ !cancelled() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' && github.event_name == 'pull_request' }}
       shell: bash
       env:
         GITHUB_TOKEN: ${{ github.token }}

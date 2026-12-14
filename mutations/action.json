@@ -799,8 +799,8 @@
     {
       "name": "comment-only-on-success",
       "file": "action.yml",
-      "find": "if: always() && steps.guard.outputs.skip == 'false'",
-      "replace": "if: steps.guard.outputs.skip == 'false'",
+      "find": "if: ${{ !cancelled() && steps.guard.outputs.skip == 'false'",
+      "replace": "if: ${{ steps.guard.outputs.skip == 'false'",
       "test": [
         ".venv/bin/python",
         "mutations/pytest_result_line.py",
@@ -810,8 +810,8 @@
     {
       "name": "comment-after-failed-guard",
       "file": "action.yml",
-      "find": "always() && steps.guard.outputs.skip == 'false' &&",
-      "replace": "always() && steps.guard.outputs.skip != 'true' &&",
+      "find": "!cancelled() && steps.guard.outputs.skip == 'false' &&",
+      "replace": "!cancelled() && steps.guard.outputs.skip != 'true' &&",
       "test": [
         ".venv/bin/python",
         "mutations/pytest_result_line.py",
@@ -838,6 +838,17 @@
         ".venv/bin/python",
         "mutations/pytest_result_line.py",
         "tests/test_guard.py"
+      ]
+    },
+    {
+      "name": "comment-on-cancelled-run",
+      "file": "action.yml",
+      "find": "if: ${{ !cancelled() &&",
+      "replace": "if: ${{ always() &&",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
       ]
     }
   ]

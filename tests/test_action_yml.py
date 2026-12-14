@@ -83,12 +83,13 @@ def test_later_steps_skip_when_guard_says_so():
         assert s["if"] == "steps.guard.outputs.skip != 'true'", s["name"]
 
 
-COMMENT_IF = ("always() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' "
-              "&& github.event_name == 'pull_request'")
+COMMENT_IF = ("${{ !cancelled() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' "
+              "&& github.event_name == 'pull_request' }}")
 
 
 def test_comment_step_is_last_and_only_runs_after_a_guard_pass():
-    # always(): findings fail the scan step and still get a comment.
+    # !cancelled(): findings fail the scan step and still get a comment,
+    # but a cancelled run never overwrites a newer run's comment.
     # skip == 'false', not != 'true': a guard that failed set no output.
     step = STEPS[-1]
     assert step["name"] == "Comment on the pull request"
