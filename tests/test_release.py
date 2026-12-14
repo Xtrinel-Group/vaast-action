@@ -234,6 +234,8 @@ def test_repo_must_be_owner_name(tmp_path, checkout, repo):
     sha = git(checkout, "rev-parse", "HEAD")
     p, writes = release(tmp_path, checkout, state_for(sha), REPO=repo)
     assert p.returncode == 1 and writes == []
+    assert "REPO isn't owner/name" in p.stdout
+    assert (tmp_path / "gh.log").read_text() == ""  # refused before any API call
 
 
 def test_api_failure_stops_the_release(tmp_path, checkout):
