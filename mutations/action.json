@@ -850,6 +850,281 @@
         "mutations/pytest_result_line.py",
         "tests/test_action_yml.py"
       ]
+    },
+    {
+      "name": "release-loose-tag",
+      "file": ".github/scripts/release.sh",
+      "find": "^v([1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$",
+      "replace": "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)(-.*)?$",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-rc-as-full",
+      "file": ".github/scripts/release.sh",
+      "find": "if [ -n \"$pre\" ] && [ \"$PRERELEASE\" != true ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-full-as-pre",
+      "file": ".github/scripts/release.sh",
+      "find": "if [ -z \"$pre\" ] && [ \"$PRERELEASE\" = true ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-prerelease-unvalidated",
+      "file": ".github/scripts/release.sh",
+      "find": "  true | false) ;;\n  *) fail \"PRERELEASE",
+      "replace": "  *) ;;\n  x) fail \"PRERELEASE",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-tag-any-ref",
+      "file": ".github/scripts/release.sh",
+      "find": "commits/refs/tags/$tag",
+      "replace": "commits/$tag",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-head-unchecked",
+      "file": ".github/scripts/release.sh",
+      "find": "[ \"$head\" = \"$sha\" ] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-not-on-main",
+      "file": ".github/scripts/release.sh",
+      "find": "  identical | ahead) ;;\n  *) fail \"$tag ($sha) isn't on main",
+      "replace": "  identical | ahead | behind | diverged) ;;\n  *) fail \"$tag ($sha) isn't on main",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-checks-ignored",
+      "file": ".github/scripts/release.sh",
+      "find": "[ \"$conclusion\" = success ] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-fewer-checks",
+      "file": ".github/scripts/release.sh",
+      "find": "REQUIRED_CHECKS=(lint unit action)",
+      "replace": "REQUIRED_CHECKS=(lint unit)",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-checks-any-app",
+      "file": ".github/scripts/release.sh",
+      "find": " | select(.app.slug == \"github-actions\")",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-no-pin-check",
+      "file": ".github/scripts/release.sh",
+      "find": "[ -f \"$pin\" ] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-no-key-check",
+      "file": ".github/scripts/release.sh",
+      "find": "[ -f keys/vaast-cli-release.pub ] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-pre-moves-major",
+      "file": ".github/scripts/release.sh",
+      "find": "if [ \"$PRERELEASE\" = true ]; then\n  echo \"Pre-release",
+      "replace": "if false; then\n  echo \"Pre-release",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-rollback",
+      "file": ".github/scripts/release.sh",
+      "find": "    ahead) ;;\n    *) fail \"$tag ($sha) isn't ahead",
+      "replace": "    ahead | behind | diverged) ;;\n    *) fail \"$tag ($sha) isn't ahead",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-force-move",
+      "file": ".github/scripts/release.sh",
+      "find": "-F force=false",
+      "replace": "-F force=true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-annotated-accepted",
+      "file": ".github/scripts/release.sh",
+      "find": "^commit\\ ([0-9a-f]{40})$",
+      "replace": "^[a-z]+\\ ([0-9a-f]{40})$",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-prefix-ref",
+      "file": ".github/scripts/release.sh",
+      "find": "select(.ref == \\\"refs/tags/$major\\\")",
+      "replace": "select(.ref | startswith(\\\"refs/tags/$major\\\"))",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-repo-unchecked",
+      "file": ".github/scripts/release.sh",
+      "find": "[[ \"${REPO:-}\" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-write-all",
+      "file": ".github/workflows/release.yml",
+      "find": "permissions: {}",
+      "replace": "permissions: write-all",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-no-environment",
+      "file": ".github/workflows/release.yml",
+      "find": "    environment: release\n",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-persist-credentials",
+      "file": ".github/workflows/release.yml",
+      "find": "persist-credentials: false",
+      "replace": "persist-credentials: true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-cancel-in-progress",
+      "file": ".github/workflows/release.yml",
+      "find": "cancel-in-progress: false",
+      "replace": "cancel-in-progress: true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "release-on-tag-push",
+      "file": ".github/workflows/release.yml",
+      "find": "  release:\n    types: [published]",
+      "replace": "  push:\n    tags: [\"v*\"]",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "dependabot-no-cooldown",
+      "file": ".github/dependabot.yml",
+      "find": "    cooldown:\n      default-days: 7\n",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "codeowners-no-keys",
+      "file": ".github/CODEOWNERS",
+      "find": "/keys/                @AnishKajan\n",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_release.py"
+      ]
     }
   ]
 }
