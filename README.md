@@ -123,6 +123,12 @@ Both checks always run. If either fails, the job fails and nothing runs. Details
 
 Only the wrapper: `action.yml`, the scripts it runs, the release key and the version pins. The probes and detection logic live in the `vaast` CLI and the VAAST service, not here.
 
+## Versions
+
+Releases are tagged `vX.Y.Z`, and `v1` moves to the latest `v1.x.y` release. It only ever moves forward. Pre-releases (`v1.3.0-rc.1`) never move `v1`. Each release pins one `vaast` CLI version as its default, with that version's hash in `versions/`.
+
+`@v1` is convenient, but whoever can move that tag decides what runs in your pipeline. Pinning a full commit SHA (with the version in a comment, as in the examples above) means a change only reaches you through a Dependabot pull request you review.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).

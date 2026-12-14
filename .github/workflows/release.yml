@@ -1,0 +1,36 @@
+name: release
+
+# A release starts when someone publishes a GitHub Release for a vX.Y.Z tag.
+# This workflow doesn't create releases or tags of its own, and doesn't
+# publish to the Marketplace (that's a checkbox on the release form). All it
+# does is check the release and move the major tag (v1) forward to it.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    # Required reviewers on this environment approve the tag move.
+    environment: release
+    permissions:
+      contents: write # move the major tag
+      checks: read # read the self-test results for the tagged commit
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - name: Check the release and move the major tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/release.sh

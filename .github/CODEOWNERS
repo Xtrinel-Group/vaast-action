@@ -1,0 +1,8 @@
+# Every change needs a review from a code owner, including changes to this
+# file, the workflows, the release key and the version pins.
+*                     @AnishKajan
+/.github/             @AnishKajan
+/action.yml           @AnishKajan
+/keys/                @AnishKajan
+/versions/            @AnishKajan
+/scripts/             @AnishKajan
