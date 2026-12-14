@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # for the pull request comment
 
 jobs:
   scan:
@@ -59,6 +60,7 @@ I'd pin the action to a full commit SHA rather than `@v1`, and let Dependabot ke
 | `fail-on` | from `vaast.yml` | Lowest severity that fails the job. |
 | `version` | the version this release pins | The `vaast` CLI version. Only versions with a hash pinned in this repo's `versions/` can be used. |
 | `fork-behavior` | `skip` | No token on a fork or Dependabot pull request: `skip` (pass with a notice) or `fail`. |
+| `comment` | `true` | Post the scan summary on the pull request and keep that one comment up to date: `true` or `false`. |
 | `api-base` | `https://api.xtrinel.com` | Only `https://api.xtrinel.com` is accepted, so your token can't be sent anywhere else. |
 
 ## Outputs
@@ -67,6 +69,33 @@ I'd pin the action to a full commit SHA rather than `@v1`, and let Dependabot ke
 |---|---|
 | `skipped` | `true` when the scan was skipped (fork or Dependabot pull request without a token). |
 | `exit-code` | `vaast`'s exit code: 0 clean, 1 findings, 2 config error, 3 auth, 4 target unreachable. |
+| `report-dir` | Directory with `junit.xml`, `vaast.json` and `pr-comment.md`. It's under `$RUNNER_TEMP`, not in your workspace. Use it to upload the reports as an artifact. |
+
+## Pull request comment
+
+On `pull_request` runs the action posts the scan summary as a comment, and on later runs it edits that same comment instead of adding a new one. The summary also goes to the job summary on every run.
+
+- It needs `pull-requests: write`. Without it, or on fork pull requests (GitHub gives them a read-only token), the action prints a warning and leaves the job result alone. The comment never decides whether the job passes; the scan does.
+- It only ever edits a comment that `github-actions[bot]` wrote and that starts with `<!-- vaast-pipelines -->`. Anyone else's comment is left alone, even with that marker in it.
+- If a later run produces no report (a config or auth error, say), the comment is changed to say there are no results for that commit, so an old pass isn't left showing.
+- The comment has findings metadata only (target name, probe, category, severity), the same as `vaast` sends to VAAST. No prompts or responses. On a public repository, anyone can read it.
+- If two jobs in one workflow run this action on the same pull request, they share the comment. Set `comment: false` on all but one.
+
+To keep the reports:
+
+```yaml
+      - uses: Xtrinel-Group/vaast-action@<commit-sha> # v1
+        id: vaast
+        with:
+          ci-token: ${{ secrets.VAAST_CI_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: vaast-reports
+          path: ${{ steps.vaast.outputs.report-dir }}
+```
+
+`vaast.json` can hold response text if you turned evidence on. Artifacts are visible to anyone with read access to the repository.
 
 ## Forks and Dependabot
 

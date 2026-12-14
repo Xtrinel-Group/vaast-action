@@ -4,6 +4,8 @@
 
 - **CI token.** It's read from the `ci-token` input and handed to `vaast` through its environment (`VAAST_CI_TOKEN`). It's never put on a command line, written to a file, `$GITHUB_ENV`, `$GITHUB_OUTPUT` or the job summary. It's masked with `::add-mask::` before any other step runs. The token is only ever sent to `https://api.xtrinel.com`; the `api-base` input accepts nothing else.
 - **Target secrets.** Every `${VAR}` your `vaast.yml` references is masked in the job log too (values of 4 characters or more). `vaast` itself also keeps them out of its reports.
+- **GitHub token.** Only the comment step gets `github.token`, and only to read and write comments on the pull request at `github.api_url`. It doesn't follow redirects, so the token can't be sent anywhere else. The comment step can't fail your job: errors are warnings.
+- **The comment.** The action posts `pr-comment.md` from the fresh directory `vaast` wrote its reports to, outside the workspace, so a file committed in the pull request can't be posted in its place. It only edits its own earlier comment (by `github-actions[bot]`, starting with `<!-- vaast-pipelines -->`).
 - **Target output.** `vaast` runs with workflow command processing stopped, so text a target sends back can't set masks, annotations or anything else on the runner.
 
 ## How the CLI is verified
