@@ -2,8 +2,8 @@
 # Decide whether this run may scan, before anything is downloaded.
 #
 # Env (all set by action.yml from contexts and inputs, never from the
-# caller's environment): HAS_TOKEN, VAAST_CONFIG, FORK_BEHAVIOR, API_BASE,
-# EVENT_NAME, ACTOR, PR_HEAD_SHA, PR_HEAD_REPO, PR_BASE_REPO,
+# caller's environment): HAS_TOKEN, VAAST_CONFIG, FORK_BEHAVIOR, COMMENT,
+# API_BASE, EVENT_NAME, ACTOR, PR_HEAD_SHA, PR_HEAD_REPO, PR_BASE_REPO,
 # RUNNER_OS_NAME, RUNNER_ARCH_NAME, TEST_HOOK_ACTIVE.
 #
 # Writes skip, target and api-base to $GITHUB_OUTPUT. Exit 2 is a refused
@@ -29,6 +29,11 @@ fi
 case "${FORK_BEHAVIOR:-}" in
   skip | fail) ;;
   *) fail 2 "fork-behavior must be skip or fail, not '${FORK_BEHAVIOR:-}'" ;;
+esac
+
+case "${COMMENT:-}" in
+  true | false) ;;
+  *) fail 2 "comment must be true or false, not '${COMMENT:-}'" ;;
 esac
 
 # Linux only for now: the CLI ships as static musl binaries.

@@ -14,6 +14,7 @@ def env_for(tmp_path, **extra):
         "HAS_TOKEN": "true",
         "VAAST_CONFIG": "vaast.yml",
         "FORK_BEHAVIOR": "skip",
+        "COMMENT": "true",
         "API_BASE": "https://api.xtrinel.com",
         "EVENT_NAME": "pull_request",
         "ACTOR": "alice",
@@ -237,3 +238,16 @@ def test_prt_refusal_comes_before_the_token_check(tmp_path, repo):
     p, _ = prt(tmp_path, repo, repo["head"], HAS_TOKEN="false", PR_HEAD_REPO=FORK)
     assert p.returncode == 2
     assert not (tmp_path / "out").exists() or "skip=true" not in (tmp_path / "out").read_text()
+
+
+@pytest.mark.parametrize("value", ["", "yes", "True", "false "])
+def test_comment_must_be_true_or_false(tmp_path, value):
+    p, out = guard(tmp_path, COMMENT=value)
+    assert p.returncode == 2
+    assert "comment must be true or false" in p.stdout
+    assert out == {}
+
+
+def test_comment_false_still_scans(tmp_path):
+    p, out = guard(tmp_path, COMMENT="false")
+    assert p.returncode == 0 and out["skip"] == "false"

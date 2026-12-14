@@ -35,6 +35,12 @@ inputs:
       Dependabot pull request: `skip` (pass with a notice in the job summary) or `fail`.
     required: false
     default: skip
+  comment:
+    description: >-
+      Post the scan summary as a pull request comment, and update that one comment on
+      later runs: `true` or `false`. Needs `pull-requests: write`.
+    required: false
+    default: "true"
   api-base:
     description: VAAST API base URL. Only https://api.xtrinel.com is accepted.
     required: false
@@ -47,6 +53,9 @@ outputs:
   exit-code:
     description: vaast's exit code (0 clean, 1 findings, 2 config, 3 auth, 4 unreachable).
     value: ${{ steps.scan.outputs.exit-code }}
+  report-dir:
+    description: Directory with vaast's reports (junit.xml, vaast.json, pr-comment.md), outside the workspace.
+    value: ${{ steps.scan.outputs.report-dir }}
 
 runs:
   using: composite
@@ -65,6 +74,7 @@ runs:
         HAS_TOKEN: ${{ inputs.ci-token != '' }}
         VAAST_CONFIG: ${{ inputs.config }}
         FORK_BEHAVIOR: ${{ inputs.fork-behavior }}
+        COMMENT: ${{ inputs.comment }}
         API_BASE: ${{ inputs.api-base }}
         EVENT_NAME: ${{ github.event_name }}
         ACTOR: ${{ github.actor }}
@@ -104,3 +114,21 @@ runs:
         VAAST_PROFILE: ${{ inputs.profile }}
         VAAST_FAIL_ON: ${{ inputs.fail-on }}
       run: bash "$GITHUB_ACTION_PATH/scripts/scan.sh"
+
+    # Runs after a failed scan too (findings are a failure), but never when
+    # the guard refused or skipped the run. Not on a cancelled run: with
+    # cancel-in-progress, a cancelled older run could otherwise mark the
+    # comment as having no results after the newer run had already posted.
+    - name: Comment on the pull request
+      if: ${{ !cancelled() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        API_URL: ${{ github.api_url }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        RUN_URL: ${{ format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}
+        REPORT_DIR: ${{ steps.scan.outputs.report-dir }}
+        SCAN_EXIT: ${{ steps.scan.outputs.exit-code }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/comment.sh"

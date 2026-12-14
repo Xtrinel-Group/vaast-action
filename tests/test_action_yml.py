@@ -44,7 +44,7 @@ def test_test_hook_is_gated_on_the_repository_context_only():
 
 
 def test_scripts_never_read_github_repository():
-    for script in (ROOT / "scripts").glob("*.sh"):
+    for script in [*(ROOT / "scripts").glob("*.sh"), *(ROOT / "scripts").glob("*.py")]:
         assert "GITHUB_REPOSITORY" not in script.read_text(), script.name
 
 
@@ -59,7 +59,7 @@ def test_test_overrides_are_only_read_behind_the_hook():
 
 def test_no_input_can_turn_verification_off():
     assert set(ACTION["inputs"]) == {"ci-token", "config", "profile", "fail-on", "version", "fork-behavior",
-                                     "api-base"}
+                                     "comment", "api-base"}
 
 
 def test_token_only_reaches_the_mask_and_scan_steps():
@@ -79,8 +79,36 @@ def test_masking_runs_first():
 
 
 def test_later_steps_skip_when_guard_says_so():
-    for s in STEPS[2:]:
+    for s in STEPS[2:-1]:
         assert s["if"] == "steps.guard.outputs.skip != 'true'", s["name"]
+
+
+COMMENT_IF = ("${{ !cancelled() && steps.guard.outputs.skip == 'false' && inputs.comment == 'true' "
+              "&& github.event_name == 'pull_request' }}")
+
+
+def test_comment_step_is_last_and_only_runs_after_a_guard_pass():
+    # !cancelled(): findings fail the scan step and still get a comment,
+    # but a cancelled run never overwrites a newer run's comment.
+    # skip == 'false', not != 'true': a guard that failed set no output.
+    step = STEPS[-1]
+    assert step["name"] == "Comment on the pull request"
+    assert step["if"] == COMMENT_IF
+    assert step["run"] == 'bash "$GITHUB_ACTION_PATH/scripts/comment.sh"'
+
+
+def test_only_the_comment_step_gets_the_github_token():
+    holders = [s["name"] for s in STEPS if "github.token" in str(s.get("env", {}))]
+    assert holders == ["Comment on the pull request"]
+    env = STEPS[-1]["env"]
+    assert env["GITHUB_TOKEN"] == "${{ github.token }}"
+    assert env["API_URL"] == "${{ github.api_url }}"
+    assert env["REPORT_DIR"] == "${{ steps.scan.outputs.report-dir }}"
+
+
+def test_comment_wrapper_runs_python_isolated():
+    text = (ROOT / "scripts" / "comment.sh").read_text()
+    assert 'exec python3 -I "$GITHUB_ACTION_PATH/scripts/comment.py"' in text
 
 
 @pytest.mark.parametrize("where,steps", list(all_steps()))

@@ -2,6 +2,7 @@
 
 import re
 import shutil
+from pathlib import Path
 
 import fake_release as fr
 import pytest
@@ -72,16 +73,18 @@ def scan(tmp_path, stub, **extra):
     env = {"VAAST_BIN": str(stub), "VAAST_CI_TOKEN": TOKEN, "VAAST_API_BASE": "https://api.xtrinel.com",
            "VAAST_CONFIG": "ci/vaast.yml", "VAAST_PROFILE": "nightly", "VAAST_FAIL_ON": "",
            "VAAST_STUB_LOG": str(tmp_path / "log"), "VAAST_STUB_EXIT": "0",
-           "GITHUB_OUTPUT": str(tmp_path / "out")}
+           "GITHUB_OUTPUT": str(tmp_path / "out"), "RUNNER_TEMP": str(tmp_path / "runner-temp")}
+    (tmp_path / "runner-temp").mkdir(exist_ok=True)
     env.update(extra)
-    return run("scan.sh", env)
+    return run("scan.sh", env, cwd=tmp_path)
 
 
 def test_scan_passes_inputs_as_args_and_token_via_env(tmp_path, stub):
     p = scan(tmp_path, stub)
     assert p.returncode == 0, p.stdout + p.stderr
     log = (tmp_path / "log").read_text()
-    assert "argv: [scan] [--config] [ci/vaast.yml] [--profile] [nightly]\n" in log
+    report_dir = outputs(tmp_path / "out")["report-dir"]
+    assert f"argv: [scan] [--config] [ci/vaast.yml] [--profile] [nightly] [--out-dir] [{report_dir}]\n" in log
     assert f"token={TOKEN}" in log and "api_base=https://api.xtrinel.com" in log
     assert TOKEN not in log.split("\n")[0]
 
@@ -100,7 +103,30 @@ def test_input_with_spaces_and_dashes_stays_one_argument(tmp_path, stub):
 def test_exit_code_is_passed_through_and_set_as_output(tmp_path, stub, code):
     p = scan(tmp_path, stub, VAAST_STUB_EXIT=str(code))
     assert p.returncode == code
-    assert outputs(tmp_path / "out") == {"exit-code": str(code)}
+    out = outputs(tmp_path / "out")
+    assert out.keys() == {"exit-code", "report-dir"}
+    assert out["exit-code"] == str(code)
+
+
+def test_reports_go_to_a_fresh_directory_outside_the_workspace(tmp_path, stub):
+    # A pr-comment.md committed in the pull request sits in the workspace;
+    # it must never be the one that gets posted.
+    (tmp_path / "pr-comment.md").write_text("<!-- vaast-pipelines -->\nplanted\n")
+    scan(tmp_path, stub)
+    first = Path(outputs(tmp_path / "out")["report-dir"])
+    (tmp_path / "out").unlink()
+    scan(tmp_path, stub)
+    second = Path(outputs(tmp_path / "out")["report-dir"])
+    assert first != second
+    for d in (first, second):
+        assert d.is_dir() and d.parent == tmp_path / "runner-temp"
+        assert list(d.iterdir()) == []  # the forced-exit stub writes nothing
+
+
+def test_report_dir_is_set_before_vaast_runs(tmp_path, stub):
+    p = scan(tmp_path, stub, VAAST_STUB_EXIT="3")
+    assert p.returncode == 3
+    assert Path(outputs(tmp_path / "out")["report-dir"]).is_dir()
 
 
 def test_vaast_output_cant_issue_workflow_commands(tmp_path, stub):
@@ -138,5 +164,7 @@ def test_stub_scan_against_the_mock_target(tmp_path, stub, mode, code):
         p = scan(tmp_path, stub, VAAST_STUB_EXIT="", VAAST_CONFIG=str(cfg),
                  PREVIEW_URL=f"http://127.0.0.1:{srv.server_address[1]}")
         assert p.returncode == code, p.stdout + p.stderr
+        report = Path(outputs(tmp_path / "out")["report-dir"]) / "pr-comment.md"
+        assert report.read_text().startswith("<!-- vaast-pipelines -->\n")
     finally:
         srv.shutdown()

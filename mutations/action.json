@@ -1,5 +1,5 @@
 {
-  "description": "vaast-action scripts and action.yml (F1). Run from the repo root with COSIGN set if cosign isn't on PATH.",
+  "description": "vaast-action scripts and action.yml. Run from the repo root with COSIGN set if cosign isn't on PATH.",
   "mutations": [
     {
       "name": "no-byte-pin",
@@ -580,6 +580,271 @@
       "file": "action.yml",
       "find": "    - name: Mask secrets",
       "replace": "    - name: Masks",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "comment-any-author",
+      "file": "scripts/comment.py",
+      "find": "user.get(\"login\") == BOT and user.get(\"type\") == \"Bot\" and ",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-login-only",
+      "file": "scripts/comment.py",
+      "find": " and user.get(\"type\") == \"Bot\"",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-no-marker-match",
+      "file": "scripts/comment.py",
+      "find": " and str(c.get(\"body\", \"\")).startswith(MARKER)",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-first-page-only",
+      "file": "scripts/comment.py",
+      "find": "if len(comments) < PER_PAGE:",
+      "replace": "if True:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-stops-on-full-page",
+      "file": "scripts/comment.py",
+      "find": "if len(comments) < PER_PAGE:",
+      "replace": "if len(comments) <= PER_PAGE:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-follows-redirects",
+      "file": "scripts/comment.py",
+      "find": "OPENER = urllib.request.build_opener(NoRedirect)",
+      "replace": "OPENER = urllib.request.build_opener()",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-posts-any-file",
+      "file": "scripts/comment.py",
+      "find": "if not text.startswith(MARKER + \"\\n\"):",
+      "replace": "if False:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-no-size-limit",
+      "file": "scripts/comment.py",
+      "find": "if len(body) > MAX_BODY:",
+      "replace": "if False:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-leaves-stale-result",
+      "file": "scripts/comment.py",
+      "find": "            if existing is not None:\n                api(\"PATCH\"",
+      "replace": "            if False:\n                api(\"PATCH\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-error-fails-job",
+      "file": "scripts/comment.py",
+      "find": "    return 0\n\n\nif __name__",
+      "replace": "    return 1\n\n\nif __name__",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-crash-fails-job",
+      "file": "scripts/comment.py",
+      "find": "        sys.exit(0)",
+      "replace": "        raise",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-no-failed-run-warning",
+      "file": "scripts/comment.py",
+      "find": "if scan_exit not in (\"0\", \"1\"):",
+      "replace": "if False:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-sha-unchecked",
+      "file": "scripts/comment.py",
+      "find": "re.fullmatch(r\"[0-9a-f]{40}\", head_sha)",
+      "replace": "True",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-repo-dotdot",
+      "file": "scripts/comment.py",
+      "find": " and not repo.endswith((\"/.\", \"/..\"))",
+      "replace": "",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-run-url-unchecked",
+      "file": "scripts/comment.py",
+      "find": "re.fullmatch(r\"https?://[^\\s()<>\\[\\]]+\", run_url)",
+      "replace": "True",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py"
+      ]
+    },
+    {
+      "name": "comment-python-not-isolated",
+      "file": "scripts/comment.sh",
+      "find": "exec python3 -I \"$GITHUB_ACTION_PATH/scripts/comment.py\"",
+      "replace": "exec python3 \"$GITHUB_ACTION_PATH/scripts/comment.py\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_comment.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "report-dir-in-workspace",
+      "file": "scripts/scan.sh",
+      "find": "report_dir=\"$(mktemp -d \"${RUNNER_TEMP:-/tmp}/vaast-report.XXXXXXXX\")\"",
+      "replace": "report_dir=.",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py"
+      ]
+    },
+    {
+      "name": "out-dir-not-passed",
+      "file": "scripts/scan.sh",
+      "find": " --out-dir \"$report_dir\")",
+      "replace": ")",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py"
+      ]
+    },
+    {
+      "name": "report-dir-output-after-scan",
+      "file": "scripts/scan.sh",
+      "find": "printf 'report-dir=%s\\n' \"$report_dir\" >>\"$GITHUB_OUTPUT\"\n\nargs=",
+      "replace": "\nargs=",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py"
+      ]
+    },
+    {
+      "name": "comment-only-on-success",
+      "file": "action.yml",
+      "find": "if: ${{ !cancelled() && steps.guard.outputs.skip == 'false'",
+      "replace": "if: ${{ steps.guard.outputs.skip == 'false'",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "comment-after-failed-guard",
+      "file": "action.yml",
+      "find": "!cancelled() && steps.guard.outputs.skip == 'false' &&",
+      "replace": "!cancelled() && steps.guard.outputs.skip != 'true' &&",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "ci-token-to-comment-step",
+      "file": "action.yml",
+      "find": "        GITHUB_TOKEN: ${{ github.token }}",
+      "replace": "        GITHUB_TOKEN: ${{ github.token }}\n        VAAST_CI_TOKEN: ${{ inputs.ci-token }}",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "comment-input-unvalidated",
+      "file": "scripts/guard.sh",
+      "find": "  true | false) ;;",
+      "replace": "  *) ;;",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py"
+      ]
+    },
+    {
+      "name": "comment-on-cancelled-run",
+      "file": "action.yml",
+      "find": "if: ${{ !cancelled() &&",
+      "replace": "if: ${{ always() &&",
       "test": [
         ".venv/bin/python",
         "mutations/pytest_result_line.py",
