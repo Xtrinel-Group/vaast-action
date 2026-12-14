@@ -135,6 +135,9 @@ def test_unknown_or_malformed_version_is_refused(release, tmp_path, version):
     p = run("install.sh", env_for(release, tmp_path, VAAST_VERSION=version))
     assert p.returncode == 2
     assert release["server"].requests == []
+    if version != "9.9.9":
+        # Refused as malformed, before it's used in a path or URL.
+        assert "isn't a vaast version number" in p.stdout
 
 
 def test_pin_for_another_version_is_refused(release, tmp_path):
@@ -151,6 +154,7 @@ def test_pin_for_another_version_is_refused(release, tmp_path):
 def test_unsupported_target_is_refused(release, tmp_path, target):
     p = run("install.sh", env_for(release, tmp_path, VAAST_TARGET=target))
     assert p.returncode == 2
+    assert "unsupported target" in p.stdout
     assert release["server"].requests == []
 
 

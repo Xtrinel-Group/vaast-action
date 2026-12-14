@@ -68,12 +68,12 @@ def release(tmp_path):
     srv.httpd.shutdown()
 
 
-def run(script: str, env: dict, cwd: Path | None = None) -> subprocess.CompletedProcess:
+def run(script: str, env: dict, cwd: Path | None = None, text: bool = True) -> subprocess.CompletedProcess:
     """Run one of the action's scripts with only the env a composite step would give it."""
     base = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/tmp"),
             "GITHUB_ACTION_PATH": str(ROOT)}
     return subprocess.run(["bash", str(ROOT / "scripts" / script)], env={**base, **env}, cwd=cwd,
-                          capture_output=True, text=True)
+                          capture_output=True, text=text)
 
 
 def outputs(path: Path) -> dict:

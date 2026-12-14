@@ -21,8 +21,10 @@ def test_token_is_masked(tmp_path):
 
 
 def test_multiline_token_is_masked_line_by_line(tmp_path):
-    p = run("mask.sh", {"VAAST_CI_TOKEN": "first-line-1234\r\nsecond-line-5678\n", "VAAST_CONFIG": "none"})
-    assert masks(p.stdout) == ["first-line-1234", "second-line-5678"]
+    # Raw bytes: text mode would turn a stray \r into a newline and hide it.
+    p = run("mask.sh", {"VAAST_CI_TOKEN": "first-line-1234\r\nsecond-line-5678\n", "VAAST_CONFIG": "none"},
+            text=False)
+    assert p.stdout == b"::add-mask::first-line-1234\n::add-mask::second-line-5678\n"
 
 
 def test_every_variable_vaast_yml_references_is_masked(tmp_path):
