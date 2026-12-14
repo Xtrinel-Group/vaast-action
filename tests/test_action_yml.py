@@ -1,0 +1,114 @@
+"""Static checks on action.yml and the workflows."""
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+from conftest import ROOT
+
+ACTION = yaml.safe_load((ROOT / "action.yml").read_text())
+STEPS = ACTION["runs"]["steps"]
+HOOK = "${{ github.repository == 'Xtrinel-Group/vaast-action' }}"
+WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+
+
+def all_steps():
+    yield "action.yml", STEPS
+    for wf in WORKFLOWS:
+        for name, job in yaml.safe_load(wf.read_text())["jobs"].items():
+            yield f"{wf.name}:{name}", job.get("steps", [])
+
+
+def test_action_is_composite():
+    assert ACTION["runs"]["using"] == "composite"
+
+
+@pytest.mark.parametrize("where,steps", list(all_steps()))
+def test_no_expressions_inside_run_scripts(where, steps):
+    for step in steps:
+        assert "${{" not in step.get("run", ""), f"{where}: {step.get('name')}"
+
+
+def test_action_steps_only_run_scripts_from_the_action():
+    for step in STEPS:
+        if "run" in step:
+            assert re.fullmatch(r'bash "\$GITHUB_ACTION_PATH/scripts/[a-z]+\.sh"', step["run"]), step["run"]
+
+
+def test_test_hook_is_gated_on_the_repository_context_only():
+    gated = [s for s in STEPS if "TEST_HOOK_ACTIVE" in s.get("env", {})]
+    assert {s["id"] for s in gated} == {"guard", "install"}
+    for s in gated:
+        assert s["env"]["TEST_HOOK_ACTIVE"] == HOOK
+
+
+def test_scripts_never_read_github_repository():
+    for script in (ROOT / "scripts").glob("*.sh"):
+        assert "GITHUB_REPOSITORY" not in script.read_text(), script.name
+
+
+def test_test_overrides_are_only_read_behind_the_hook():
+    text = (ROOT / "scripts" / "install.sh").read_text()
+    hook_block = text.split('if [ "${TEST_HOOK_ACTIVE:-}" = "true" ]; then', 1)[1].split("\nfi\n", 1)[0]
+    for var in ("VAAST_ACTION_TEST_TRUST_DIR", "VAAST_ACTION_TEST_DOWNLOAD_BASE", "VAAST_ACTION_TEST_TLOG"):
+        code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+        assert code.count(var) == hook_block.count(var) >= 1, var
+    assert "--insecure-ignore-tlog" not in text.replace(hook_block, "")
+
+
+def test_no_input_can_turn_verification_off():
+    assert set(ACTION["inputs"]) == {"ci-token", "config", "profile", "fail-on", "version", "fork-behavior",
+                                     "api-base"}
+
+
+def test_token_only_reaches_the_mask_and_scan_steps():
+    holders = [s["name"] for s in STEPS if "inputs.ci-token }}" in str(s.get("env", {}))]
+    assert holders == ["Mask secrets", "Scan"]
+    guard = next(s for s in STEPS if s.get("id") == "guard")
+    assert guard["env"]["HAS_TOKEN"] == "${{ inputs.ci-token != '' }}"
+
+
+def test_every_input_reaches_scripts_through_env():
+    used = set(re.findall(r"inputs\.([a-z-]+)", str([s.get("env", {}) for s in STEPS])))
+    assert used == set(ACTION["inputs"])
+
+
+def test_masking_runs_first():
+    assert STEPS[0]["name"] == "Mask secrets"
+
+
+def test_later_steps_skip_when_guard_says_so():
+    for s in STEPS[2:]:
+        assert s["if"] == "steps.guard.outputs.skip != 'true'", s["name"]
+
+
+@pytest.mark.parametrize("where,steps", list(all_steps()))
+def test_remote_actions_are_pinned_to_a_full_sha(where, steps):
+    for step in steps:
+        uses = step.get("uses")
+        if uses and not uses.startswith("./"):
+            assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", uses), f"{where}: {uses}"
+
+
+def test_cosign_is_pinned():
+    step = next(s for s in STEPS if s["name"] == "Install cosign")
+    assert step["with"] == {"cosign-release": "v2.6.6"}
+
+
+def test_trusted_files_live_in_the_repo():
+    install = (ROOT / "scripts" / "install.sh").read_text()
+    assert 'pub="$trust_dir/keys/vaast-cli-release.pub"' in install
+    assert 'pin_file="$trust_dir/versions/$version.json"' in install
+    assert 'trust_dir="${GITHUB_ACTION_PATH:?}"' in install
+
+
+def test_repo_has_no_payload_or_detection_content():
+    # This repo is only a wrapper: no probe library, no detection rules.
+    banned = re.compile(r'"probes"\s*:|"detection"\s*:|"categories"\s*:|payloads\.json')
+    for path in ROOT.rglob("*"):
+        if ".git" in path.parts or ".venv" in path.parts or not path.is_file() or path.suffix in {".pyc"}:
+            continue
+        if path == Path(__file__):
+            continue
+        assert not banned.search(path.read_text(errors="ignore")), path

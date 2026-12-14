@@ -1,0 +1,590 @@
+{
+  "description": "vaast-action scripts and action.yml (F1). Run from the repo root with COSIGN set if cosign isn't on PATH.",
+  "mutations": [
+    {
+      "name": "no-byte-pin",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$actual\" != \"$expected\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-signature-check",
+      "file": "scripts/install.sh",
+      "find": "cosign verify-blob ${tlog_flags",
+      "replace": "true verify-blob ${tlog_flags",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "tlog-always-off",
+      "file": "scripts/install.sh",
+      "find": "tlog_flags=()",
+      "replace": "tlog_flags=(--insecure-ignore-tlog=true)",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-sums-line-check",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$listed\" != \"$expected\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "hook-always-on",
+      "file": "scripts/install.sh",
+      "find": "if [ \"${TEST_HOOK_ACTIVE:-}\" = \"true\" ]; then",
+      "replace": "if true; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "hook-on-github-repository-env",
+      "file": "scripts/install.sh",
+      "find": "if [ \"${TEST_HOOK_ACTIVE:-}\" = \"true\" ]; then",
+      "replace": "if [ \"${GITHUB_REPOSITORY:-}\" = \"Xtrinel-Group/vaast-action\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "hook-case-insensitive",
+      "file": "scripts/install.sh",
+      "find": "if [ \"${TEST_HOOK_ACTIVE:-}\" = \"true\" ]; then",
+      "replace": "if [ \"$(printf %s \"${TEST_HOOK_ACTIVE:-}\" | tr A-Z a-z)\" = \"true\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "loose-version",
+      "file": "scripts/install.sh",
+      "find": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z]+(\\.[0-9A-Za-z]+)*)?$",
+      "replace": "^.*$",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "pin-version-not-checked",
+      "file": "scripts/install.sh",
+      "find": "if pin.get(\"version\") != version:",
+      "replace": "if False:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "pin-sha-not-validated",
+      "file": "scripts/install.sh",
+      "find": "if not isinstance(sha, str) or not re.fullmatch(r\"[0-9a-f]{64}\", sha):",
+      "replace": "if sha is None:",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ],
+      "expect": "survives",
+      "why": "a non-hex pin can't equal a real sha256, so the byte pin still refuses; this check only makes the error clearer"
+    },
+    {
+      "name": "any-tar-members",
+      "file": "scripts/install.sh",
+      "find": "[ \"$members\" = \"vaast\" ] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "symlink-allowed",
+      "file": "scripts/install.sh",
+      "find": "if [ -L \"$bin\" ] || [ ! -f \"$bin\" ]; then",
+      "replace": "if [ ! -e \"$bin\" ] && [ ! -L \"$bin\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "http-allowed-in-prod",
+      "file": "scripts/install.sh",
+      "find": "curl_proto=\"=https\"",
+      "replace": "curl_proto=\"=https,http\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ],
+      "expect": "survives",
+      "why": "the production base is a hard-coded https URL; this only matters if the server redirects to http, which no test can serve without the test hook, which already allows http"
+    },
+    {
+      "name": "unknown-target-allowed",
+      "file": "scripts/install.sh",
+      "find": "  x86_64-unknown-linux-musl | aarch64-unknown-linux-musl) ;;\n  *) fail \"unsupported target",
+      "replace": "  *) ;;\n  x) fail \"unsupported target",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-api-base-allowlist",
+      "file": "scripts/guard.sh",
+      "find": "if [ \"$api_base\" != \"$PROD_API_BASE\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "hook-api-base-any-string",
+      "file": "scripts/guard.sh",
+      "find": "[[ \"$api_base\" =~ ^https?://[A-Za-z0-9.:-]+$ ]]",
+      "replace": "true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "guard-hook-always-on",
+      "file": "scripts/guard.sh",
+      "find": "test_hook=false",
+      "replace": "test_hook=true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-head-not-compared",
+      "file": "scripts/guard.sh",
+      "find": "[ \"$checked_out\" = \"$head_sha\" ] || grep",
+      "replace": "grep",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-merge-parent-ignored",
+      "file": "scripts/guard.sh",
+      "find": "|| grep -qx -- \"$head_sha\" <<<\"$parents\"",
+      "replace": "|| false",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-config-dir-ignored",
+      "file": "scripts/guard.sh",
+      "find": "for dir in \"${GITHUB_WORKSPACE:-.}\" \"$config_dir\"; do",
+      "replace": "for dir in \"${GITHUB_WORKSPACE:-.}\"; do",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-unresolvable-allowed",
+      "file": "scripts/guard.sh",
+      "find": "||\n      fail 2 \"pull_request_target: can't tell",
+      "replace": "|| continue\n      fail 2 \"pull_request_target: can't tell",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-no-sha-allowed",
+      "file": "scripts/guard.sh",
+      "find": "[[ \"$head_sha\" =~ ^[0-9a-f]{40}$ ]] ||",
+      "replace": "true ||",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "prt-check-off",
+      "file": "scripts/guard.sh",
+      "find": "if [ \"${EVENT_NAME:-}\" = \"pull_request_target\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "same-repo-counts-as-fork",
+      "file": "scripts/guard.sh",
+      "find": "[ \"${PR_HEAD_REPO:-}\" != \"${PR_BASE_REPO:-}\" ]",
+      "replace": "true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "push-counts-as-fork",
+      "file": "scripts/guard.sh",
+      "find": "[ \"${EVENT_NAME:-}\" = \"pull_request\" ] && [ -n",
+      "replace": "[ -n",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "dependabot-not-detected",
+      "file": "scripts/guard.sh",
+      "find": "\"dependabot[bot]\"",
+      "replace": "\"dependabot\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "fork-behavior-fail-ignored",
+      "file": "scripts/guard.sh",
+      "find": "if [ -n \"$why\" ] && [ \"$FORK_BEHAVIOR\" = \"skip\" ]; then",
+      "replace": "if [ -n \"$why\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "missing-token-skips",
+      "file": "scripts/guard.sh",
+      "find": "fail 3 \"No VAAST CI token. Pass it",
+      "replace": "out skip true; exit 0; fail 3 \"No VAAST CI token. Pass it",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "any-os",
+      "file": "scripts/guard.sh",
+      "find": "if [ \"${RUNNER_OS_NAME:-}\" != \"Linux\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "any-fork-behavior",
+      "file": "scripts/guard.sh",
+      "find": "  skip | fail) ;;",
+      "replace": "  *) ;;",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "skip-has-no-summary",
+      "file": "scripts/guard.sh",
+      "find": "printf '### VAAST scan skipped\\n\\n'",
+      "replace": "printf ''",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_guard.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "token-not-masked",
+      "file": "scripts/mask.sh",
+      "find": "  mask_value \"$VAAST_CI_TOKEN\"",
+      "replace": "  :",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "vars-not-masked",
+      "file": "scripts/mask.sh",
+      "find": "    mask_value \"$value\"",
+      "replace": "    :",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mask-whole-not-per-line",
+      "file": "scripts/mask.sh",
+      "find": "while IFS= read -r line || [ -n \"$line\" ]; do",
+      "replace": "for line in \"$1\"; do",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cr-kept",
+      "file": "scripts/mask.sh",
+      "find": "line=\"${line%$'\\r'}\"",
+      "replace": ":",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mask-short-values",
+      "file": "scripts/mask.sh",
+      "find": "-ge 4",
+      "replace": "-ge 1",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mask-skips-long-values",
+      "file": "scripts/mask.sh",
+      "find": "-ge 4",
+      "replace": "-ge 40",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-stop-commands",
+      "file": "scripts/scan.sh",
+      "find": "printf '::stop-commands::%s\\n' \"$stop\"",
+      "replace": ":",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "fixed-stop-token",
+      "file": "scripts/scan.sh",
+      "find": "stop=\"vaast-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\"",
+      "replace": "stop=\"vaast-00000000000000000000000000000000\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "exit-code-swallowed",
+      "file": "scripts/scan.sh",
+      "find": "exit \"$code\"",
+      "replace": "exit 0",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "fail-on-dropped",
+      "file": "scripts/scan.sh",
+      "find": "args+=(--fail-on \"$VAAST_FAIL_ON\")",
+      "replace": ":",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "token-on-argv",
+      "file": "scripts/scan.sh",
+      "find": "args=(scan --config",
+      "replace": "args=(--token \"$VAAST_CI_TOKEN\" scan --config",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_mask_scan.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "hook-gated-on-env",
+      "file": "action.yml",
+      "find": "RUNNER_ARCH_NAME: ${{ runner.arch }}\n        TEST_HOOK_ACTIVE: ${{ github.repository == 'Xtrinel-Group/vaast-action' }}",
+      "replace": "RUNNER_ARCH_NAME: ${{ runner.arch }}\n        TEST_HOOK_ACTIVE: ${{ env.GITHUB_REPOSITORY == 'Xtrinel-Group/vaast-action' }}",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "token-to-install-step",
+      "file": "action.yml",
+      "find": "        VAAST_VERSION: ${{ inputs.version }}",
+      "replace": "        VAAST_CI_TOKEN: ${{ inputs.ci-token }}\n        VAAST_VERSION: ${{ inputs.version }}",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "expression-in-run",
+      "file": "action.yml",
+      "find": "run: bash \"$GITHUB_ACTION_PATH/scripts/scan.sh\"",
+      "replace": "run: bash \"$GITHUB_ACTION_PATH/scripts/scan.sh\" \"${{ inputs.profile }}\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "scan-ignores-skip",
+      "file": "action.yml",
+      "find": "      id: scan\n      if: steps.guard.outputs.skip != 'true'\n",
+      "replace": "      id: scan\n",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cosign-unpinned",
+      "file": "action.yml",
+      "find": "cosign-release: v2.6.6",
+      "replace": "cosign-release: latest",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "verification-off-input",
+      "file": "action.yml",
+      "find": "  api-base:\n",
+      "replace": "  skip-verify:\n    description: x\n    default: \"false\"\n  api-base:\n",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mask-not-first",
+      "file": "action.yml",
+      "find": "    - name: Mask secrets",
+      "replace": "    - name: Masks",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_action_yml.py"
+      ]
+    }
+  ]
+}

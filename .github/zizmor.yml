@@ -1,0 +1,8 @@
+rules:
+  # zizmor wants `uses: $/` (GitHub's self-repository syntax) for the
+  # self-test's `uses: ./` steps, but actionlint 1.7.12 rejects `$/`. The
+  # self-test never writes into the checkout's action files before using
+  # them, so `./` loads the commit under test. I'll switch once actionlint
+  # accepts `$/`.
+  self-repository:
+    disable: true

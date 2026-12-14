@@ -1,0 +1,106 @@
+name: VAAST Pipelines scan
+description: Run a VAAST security scan of your LLM endpoints in GitHub Actions.
+author: Xtrinel
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  ci-token:
+    description: >-
+      Your VAAST CI token. Pass it from a repository or organization secret
+      (secrets.VAAST_CI_TOKEN in the README examples), never as plain text.
+    required: false
+    default: ""
+  config:
+    description: Path to vaast.yml.
+    required: false
+    default: vaast.yml
+  profile:
+    description: Scan profile (pr, nightly or full).
+    required: false
+    default: pr
+  fail-on:
+    description: Lowest severity that fails the job. Empty uses `fail_on` from vaast.yml.
+    required: false
+    default: ""
+  version:
+    description: >-
+      vaast CLI version. Only versions this action has a pinned hash for can be used.
+    required: false
+    default: 0.1.0-rc.1
+  fork-behavior:
+    description: >-
+      What to do when there's no token because the run is a fork pull request or a
+      Dependabot pull request: `skip` (pass with a notice in the job summary) or `fail`.
+    required: false
+    default: skip
+  api-base:
+    description: VAAST API base URL. Only https://api.xtrinel.com is accepted.
+    required: false
+    default: https://api.xtrinel.com
+
+outputs:
+  skipped:
+    description: "`true` when the scan was skipped (fork or Dependabot pull request without a token)."
+    value: ${{ steps.guard.outputs.skip }}
+  exit-code:
+    description: vaast's exit code (0 clean, 1 findings, 2 config, 3 auth, 4 unreachable).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Mask secrets
+      shell: bash
+      env:
+        VAAST_CI_TOKEN: ${{ inputs.ci-token }}
+        VAAST_CONFIG: ${{ inputs.config }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/mask.sh"
+
+    - name: Check the run
+      id: guard
+      shell: bash
+      env:
+        HAS_TOKEN: ${{ inputs.ci-token != '' }}
+        VAAST_CONFIG: ${{ inputs.config }}
+        FORK_BEHAVIOR: ${{ inputs.fork-behavior }}
+        API_BASE: ${{ inputs.api-base }}
+        EVENT_NAME: ${{ github.event_name }}
+        ACTOR: ${{ github.actor }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        PR_BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
+        TEST_HOOK_ACTIVE: ${{ github.repository == 'Xtrinel-Group/vaast-action' }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/guard.sh"
+
+    - name: Install cosign
+      if: steps.guard.outputs.skip != 'true'
+      uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+      with:
+        cosign-release: v2.6.6
+
+    - name: Download and verify vaast
+      id: install
+      if: steps.guard.outputs.skip != 'true'
+      shell: bash
+      env:
+        VAAST_VERSION: ${{ inputs.version }}
+        VAAST_TARGET: ${{ steps.guard.outputs.target }}
+        TEST_HOOK_ACTIVE: ${{ github.repository == 'Xtrinel-Group/vaast-action' }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/install.sh"
+
+    - name: Scan
+      id: scan
+      if: steps.guard.outputs.skip != 'true'
+      shell: bash
+      env:
+        VAAST_BIN: ${{ steps.install.outputs.bin }}
+        VAAST_CI_TOKEN: ${{ inputs.ci-token }}
+        VAAST_API_BASE: ${{ steps.guard.outputs.api-base }}
+        VAAST_CONFIG: ${{ inputs.config }}
+        VAAST_PROFILE: ${{ inputs.profile }}
+        VAAST_FAIL_ON: ${{ inputs.fail-on }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/scan.sh"
