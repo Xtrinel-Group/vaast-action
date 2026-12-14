@@ -79,12 +79,11 @@ jobs:
           for port in 8090 8091 8081; do
             for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.2; done
           done
-          printf 'version: 1\ntargets:\n  - name: chat\n    url: ${PREVIEW_URL}/chat\n' > "$RUNNER_TEMP/vaast.yml"
           {
             echo "VAAST_ACTION_TEST_TRUST_DIR=$RUNNER_TEMP/fake/trust"
             echo "VAAST_ACTION_TEST_TLOG=off"
             echo "VAAST_STUB_LOG=$RUNNER_TEMP/stub.log"
-            echo "SELFTEST_CONFIG=$RUNNER_TEMP/vaast.yml"
+            echo "SELFTEST_CONFIG=$GITHUB_WORKSPACE/tests/selftest-vaast.yml"
           } >> "$GITHUB_ENV"
 
       - name: Clean target passes

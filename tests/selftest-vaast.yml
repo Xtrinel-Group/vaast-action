@@ -1,0 +1,4 @@
+version: 1
+targets:
+  - name: chat
+    url: ${PREVIEW_URL}/chat
