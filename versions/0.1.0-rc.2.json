@@ -1,0 +1,7 @@
+{
+  "version": "0.1.0-rc.2",
+  "targets": {
+    "x86_64-unknown-linux-musl": "6eee8125720aee3cafb28d3cd206a8835c42bdb7cdfbcf51e4722f431ed331ce",
+    "aarch64-unknown-linux-musl": "137ecbb6fd4013b8a84b724b002b291990fed4599cb963e4864fe276e90772fb"
+  }
+}
