@@ -28,7 +28,7 @@ inputs:
     description: >-
       vaast CLI version. Only versions this action has a pinned hash for can be used.
     required: false
-    default: 0.1.0-rc.1
+    default: 0.1.0-rc.2
   fork-behavior:
     description: >-
       What to do when there's no token because the run is a fork pull request or a
