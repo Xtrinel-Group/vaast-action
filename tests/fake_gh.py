@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stand-in for `gh api` in the release script's tests.
+"""Stand-in for `gh api` in the release and cosign-pin-watch scripts' tests.
 
 Reads the fake repository state from $FAKE_GH_STATE (JSON) and logs every
 call to $FAKE_GH_LOG. Only the jq expressions release.sh uses are known;
@@ -20,6 +20,12 @@ def jq(expr, data):
     if expr == '[.check_runs[] | select(.app.slug == "github-actions")][0].conclusion // "missing"':
         runs = [r for r in data["check_runs"] if r["app"]["slug"] == "github-actions"]
         return runs[0]["conclusion"] if runs and runs[0]["conclusion"] is not None else "missing"
+    if expr == '.tag_name + " " + .published_at':
+        return f'{data["tag_name"]} {data["published_at"]}'
+    if expr == ".html_url":
+        return data["html_url"]
+    if expr == ".[] | select(.pull_request == null) | .title":
+        return "\n".join(i["title"] for i in data if i.get("pull_request") is None)
     m = re.fullmatch(r'\.\[\] \| select\(\.ref == "(refs/tags/[^"]+)"\) \| \.object\.type \+ " " \+ \.object\.sha',
                      expr)
     if m:
@@ -44,6 +50,8 @@ def main(argv):
         elif a == "--jq":
             expr = args[i + 1]
             i += 2
+        elif a == "--paginate":
+            i += 1
         elif a in ("-f", "-F"):
             k, v = args[i + 1].split("=", 1)
             fields[k] = v

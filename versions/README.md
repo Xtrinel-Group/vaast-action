@@ -27,3 +27,5 @@ A new CLI version gets a new file here and a new action release. The hashes come
 ```
 
 The hashes come from that cosign release's `cosign_checksums.txt`, after checking its signature. The action fetches the binary from GitHub (or, with `cosign-mirror: true`, from `https://r2.xtrinel.com/cosign/<version>/` after GitHub has failed) and runs it only if it matches this pin.
+
+Dependabot can't see this pin, so `.github/workflows/cosign-pin-watch.yml` checks cosign's latest release every week and opens an issue once a newer one has been out for 7 days. It never edits the pin; the issue lists the steps.
