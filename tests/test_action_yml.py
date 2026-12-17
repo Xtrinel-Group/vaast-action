@@ -1,5 +1,6 @@
 """Static checks on action.yml and the workflows."""
 
+import json
 import re
 from pathlib import Path
 
@@ -51,15 +52,24 @@ def test_scripts_never_read_github_repository():
 def test_test_overrides_are_only_read_behind_the_hook():
     text = (ROOT / "scripts" / "install.sh").read_text()
     hook_block = text.split('if [ "${TEST_HOOK_ACTIVE:-}" = "true" ]; then', 1)[1].split("\nfi\n", 1)[0]
-    for var in ("VAAST_ACTION_TEST_TRUST_DIR", "VAAST_ACTION_TEST_DOWNLOAD_BASE", "VAAST_ACTION_TEST_TLOG"):
+    for var in ("VAAST_ACTION_TEST_TRUST_DIR", "VAAST_ACTION_TEST_DOWNLOAD_BASE", "VAAST_ACTION_TEST_TLOG",
+                "VAAST_ACTION_TEST_COSIGN_BASE", "VAAST_ACTION_TEST_COSIGN_MIRROR", "VAAST_ACTION_TEST_RETRY_DELAYS"):
         code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
         assert code.count(var) == hook_block.count(var) >= 1, var
     assert "--insecure-ignore-tlog" not in text.replace(hook_block, "")
 
 
 def test_no_input_can_turn_verification_off():
+    # cosign-mirror only picks where cosign is downloaded from; the pin
+    # still decides whether it runs.
     assert set(ACTION["inputs"]) == {"ci-token", "config", "profile", "fail-on", "version", "fork-behavior",
-                                     "comment", "api-base"}
+                                     "comment", "api-base", "cosign-mirror"}
+
+
+def test_cosign_mirror_is_off_by_default():
+    assert ACTION["inputs"]["cosign-mirror"]["default"] == "false"
+    install = next(s for s in STEPS if s.get("id") == "install")
+    assert install["env"]["VAAST_COSIGN_MIRROR"] == "${{ inputs.cosign-mirror }}"
 
 
 def test_token_only_reaches_the_mask_and_scan_steps():
@@ -120,14 +130,39 @@ def test_remote_actions_are_pinned_to_a_full_sha(where, steps):
 
 
 def test_cosign_is_pinned():
-    step = next(s for s in STEPS if s["name"] == "Install cosign")
-    assert step["with"] == {"cosign-release": "v2.6.6"}
+    # install.sh downloads cosign itself and checks it against this pin.
+    # The workflows install the same version for the tests.
+    pin = json.loads((ROOT / "versions" / "cosign.json").read_text())
+    assert pin["version"] == "v2.6.6"
+    assert set(pin["assets"]) == {"cosign-linux-amd64", "cosign-linux-arm64"}
+    for sha in pin["assets"].values():
+        assert re.fullmatch(r"[0-9a-f]{64}", sha)
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "self-test.yml").read_text())
+    assert workflow["env"]["COSIGN_VERSION"] == pin["version"]
+    assert not any("cosign-installer" in str(s.get("uses", "")) for s in STEPS)
+
+
+def test_install_runs_only_the_downloaded_cosign():
+    install = (ROOT / "scripts" / "install.sh").read_text()
+    code = [line.strip() for line in install.splitlines() if not line.lstrip().startswith("#")]
+    assert [line for line in code if "verify-blob" in line] == [
+        '"$cosign" verify-blob ${tlog_flags[@]+"${tlog_flags[@]}"} --key "$pub" '
+        '--bundle "$dl/SHA256SUMS.cosign.bundle" "$dl/SHA256SUMS" >/dev/null ||']
+    assert 'cosign="$work/cosign/cosign"' in install
+
+
+def test_production_download_sources_and_retries():
+    install = (ROOT / "scripts" / "install.sh").read_text()
+    assert 'COSIGN_BASE="https://github.com/sigstore/cosign/releases/download"' in install
+    assert 'COSIGN_MIRROR_BASE="https://r2.xtrinel.com/cosign"' in install
+    assert "retry_delays=(5 10 15)" in install
 
 
 def test_trusted_files_live_in_the_repo():
     install = (ROOT / "scripts" / "install.sh").read_text()
     assert 'pub="$trust_dir/keys/vaast-cli-release.pub"' in install
     assert 'pin_file="$trust_dir/versions/$version.json"' in install
+    assert 'cosign_pin_file="$trust_dir/versions/cosign.json"' in install
     assert 'trust_dir="${GITHUB_ACTION_PATH:?}"' in install
 
 

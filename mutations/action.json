@@ -16,7 +16,7 @@
     {
       "name": "no-signature-check",
       "file": "scripts/install.sh",
-      "find": "cosign verify-blob ${tlog_flags",
+      "find": "\"$cosign\" verify-blob ${tlog_flags",
       "replace": "true verify-blob ${tlog_flags",
       "test": [
         ".venv/bin/python",
@@ -1124,6 +1124,150 @@
         ".venv/bin/python",
         "mutations/pytest_result_line.py",
         "tests/test_release.py"
+      ]
+    },
+    {
+      "name": "cosign-pin-skipped",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cosign-pin-skipped-for-mirror",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "replace": "if [ \"$cosign_from\" != \"$cosign_mirror\" ] && [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cosign-mismatch-falls-through-to-mirror",
+      "file": "scripts/install.sh",
+      "find": "  if download \"$src/$cosign_version/$cosign_asset\" \"$dl/$cosign_asset\"; then",
+      "replace": "  if download \"$src/$cosign_version/$cosign_asset\" \"$dl/$cosign_asset\" && [ \"$(sha256_of \"$dl/$cosign_asset\")\" = \"$cosign_sha\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "tarball-mismatch-retried",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$actual\" != \"$expected\" ]; then",
+      "replace": "if [ \"$actual\" != \"$expected\" ] && ! { fetch \"$file\"; [ \"$(sha256_of \"$dl/$file\")\" = \"$expected\" ]; }; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "partial-download-used",
+      "file": "scripts/install.sh",
+      "find": "    rm -f -- \"$part\"\n    [ \"$attempt\" -lt",
+      "replace": "    mv -f -- \"$part\" \"$dest\"; return 0\n    [ \"$attempt\" -lt",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-tried-first",
+      "file": "scripts/install.sh",
+      "find": "cosign_sources=(\"$cosign_base\")\nif [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources+=(\"$cosign_mirror\")\nfi",
+      "replace": "cosign_sources=(\"$cosign_base\")\nif [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources=(\"$cosign_mirror\" \"$cosign_base\")\nfi",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-always-on",
+      "file": "scripts/install.sh",
+      "find": "if [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources+=",
+      "replace": "if true; then\n  cosign_sources+=",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-any-value",
+      "file": "scripts/install.sh",
+      "find": "  *) fail \"cosign-mirror must be true or false",
+      "replace": "  *) true \"cosign-mirror must be true or false",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-retry",
+      "file": "scripts/install.sh",
+      "find": "[ \"$attempt\" -lt \"${#retry_delays[@]}\" ] || return 1",
+      "replace": "return 1",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "extra-attempt",
+      "file": "scripts/install.sh",
+      "find": "[ \"$attempt\" -lt \"${#retry_delays[@]}\" ] || return 1",
+      "replace": "[ \"$attempt\" -le \"${#retry_delays[@]}\" ] || return 1",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "path-cosign-used",
+      "file": "scripts/install.sh",
+      "find": "\"$cosign\" verify-blob ${tlog_flags",
+      "replace": "cosign verify-blob ${tlog_flags",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-cosign-pin-sha-check",
+      "file": "scripts/install.sh",
+      "find": "if not (isinstance(sha, str) and re.fullmatch(r\"[0-9a-f]{64}\", sha)):\n    sys.exit(f\"{path} has no sha256 for {asset}\")",
+      "replace": "if sha is None:\n    sys.exit(f\"{path} has no sha256 for {asset}\")",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
       ]
     }
   ]

@@ -62,6 +62,7 @@ I'd pin the action to a full commit SHA rather than `@v1`, and let Dependabot ke
 | `fork-behavior` | `skip` | No token on a fork or Dependabot pull request: `skip` (pass with a notice) or `fail`. |
 | `comment` | `true` | Post the scan summary on the pull request and keep that one comment up to date: `true` or `false`. |
 | `api-base` | `https://api.xtrinel.com` | Only `https://api.xtrinel.com` is accepted, so your token can't be sent anywhere else. |
+| `cosign-mirror` | `false` | `true` lets the action fetch cosign from `r2.xtrinel.com` when it can't download it from `github.com`. Either copy has to match the same pinned hash. |
 
 ## Outputs
 
@@ -114,9 +115,11 @@ Before anything is unpacked, the action checks that:
 
 Both checks always run. If either fails, the job fails and nothing runs. Details are in [SECURITY.md](SECURITY.md).
 
+The signature check uses a cosign binary the action downloads from GitHub's sigstore/cosign release and runs only if its sha256 matches `versions/cosign.json`. If your runners can't reach `github.com`, set `cosign-mirror: true` to fall back to a copy on `r2.xtrinel.com` (the same host the CLI comes from); it's checked against the same pin. Every download is retried up to four times; a hash or signature mismatch is never retried.
+
 ## Requirements
 
-- Linux runners (x64 or arm64). On macOS or Windows runners the action fails with a clear message. For other CI systems, use the `vaast` container image.
+- Linux runners (x64 or arm64). On macOS or Windows runners the action fails with a clear message. For other CI systems (GitLab, Azure DevOps, Jenkins), see the CI platforms section of the [VAAST docs](https://docs.xtrinel.com).
 - `bash`, `curl`, `tar`, `git` and `python3`, all on GitHub's hosted Ubuntu runners.
 
 ## What this repository contains
