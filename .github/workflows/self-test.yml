@@ -46,6 +46,13 @@ jobs:
       - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
         with:
           cosign-release: ${{ env.COSIGN_VERSION }}
+      # cosign-installer checked this binary's signature. install.sh's pin
+      # for it has to be the same bytes.
+      - name: Check the cosign pin
+        run: |
+          python3 -I -c 'import json, sys; sys.exit(json.load(open("versions/cosign.json"))["version"] != sys.argv[1])' "$COSIGN_VERSION"
+          want="$(python3 -I -c 'import json; print(json.load(open("versions/cosign.json"))["assets"]["cosign-linux-amd64"])')"
+          echo "$want  $(command -v cosign)" | sha256sum --check
       - name: Install test dependencies
         run: |
           python -m venv "$RUNNER_TEMP/venv"
@@ -88,6 +95,9 @@ jobs:
           {
             echo "VAAST_ACTION_TEST_TRUST_DIR=$RUNNER_TEMP/fake/trust"
             echo "VAAST_ACTION_TEST_TLOG=off"
+            echo "VAAST_ACTION_TEST_COSIGN_BASE=http://127.0.0.1:8090/cosign"
+            echo "VAAST_ACTION_TEST_COSIGN_MIRROR=http://127.0.0.1:8090/mirror"
+            echo "VAAST_ACTION_TEST_RETRY_DELAYS=0 0 0"
             echo "VAAST_STUB_LOG=$RUNNER_TEMP/stub.log"
             echo "SELFTEST_CONFIG=$GITHUB_WORKSPACE/tests/selftest-vaast.yml"
           } >> "$GITHUB_ENV"
@@ -104,18 +114,22 @@ jobs:
           version: 0.0.0-selftest
           api-base: http://127.0.0.1:9
 
+      # Also covers the cosign mirror: the primary source refuses
+      # connections, so cosign has to come from the mirror.
       - name: Vulnerable target fails
         id: vulnerable
         continue-on-error: true
         uses: ./
         env:
           VAAST_ACTION_TEST_DOWNLOAD_BASE: http://127.0.0.1:8090
+          VAAST_ACTION_TEST_COSIGN_BASE: http://127.0.0.1:9/cosign
           PREVIEW_URL: http://127.0.0.1:8082
         with:
           ci-token: selftest-token-not-a-secret
           config: ${{ env.SELFTEST_CONFIG }}
           version: 0.0.0-selftest
           fail-on: high
+          cosign-mirror: "true"
           api-base: http://127.0.0.1:9
 
       - name: Check the comment after the vulnerable run

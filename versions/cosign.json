@@ -1,0 +1,7 @@
+{
+  "version": "v2.6.6",
+  "assets": {
+    "cosign-linux-amd64": "5fa3aa8eb78b8bdb29f129ee080a7581b411fa2240e270174f8b0ce18ef78905",
+    "cosign-linux-arm64": "542d347f063b024a68bdf6f84927f5093b9684c843021a04b0ecdf2fef9e39d7"
+  }
+}

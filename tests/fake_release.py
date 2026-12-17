@@ -6,8 +6,13 @@
 OUT_DIR gets:
     release/<version>/   what the download server would serve: the two
                          tarballs, SHA256SUMS and SHA256SUMS.cosign.bundle
-    trust/               what the action's own repo carries: keys/ and
-                         versions/<version>.json
+    release/cosign/<cosign version>/, release/mirror/<cosign version>/
+                         cosign-linux-amd64 and cosign-linux-arm64, both
+                         links to the cosign on PATH, as GitHub and the
+                         mirror would serve them
+    trust/               what the action's own repo carries: keys/,
+                         versions/<version>.json and versions/cosign.json
+                         (pinned to the local cosign's hash)
     cosign.key/.pub      the throwaway signing key (empty password)
 
 The "binary" is tests/stub_vaast.sh. It's signed with a fresh cosign key
@@ -16,10 +21,12 @@ hook on and VAAST_ACTION_TEST_TLOG=off. Needs cosign on PATH.
 """
 
 import argparse
+import functools
 import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import tarfile
 from pathlib import Path
@@ -28,6 +35,8 @@ HERE = Path(__file__).resolve().parent
 STUB = HERE / "stub_vaast.sh"
 TARGETS = ("x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl")
 DEFAULT_VERSION = "0.0.0-selftest"
+COSIGN_VERSION = "v2.6.6"
+COSIGN_ASSETS = ("cosign-linux-amd64", "cosign-linux-arm64")
 
 
 def sha256(data: bytes) -> str:
@@ -72,6 +81,38 @@ def sign(dist: Path, key: Path) -> None:
                    check=True, env=env, capture_output=True)
 
 
+@functools.lru_cache(maxsize=None)
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def local_cosign() -> Path:
+    found = shutil.which("cosign")
+    if not found:
+        raise SystemExit("cosign isn't on PATH")
+    return Path(found).resolve()
+
+
+def serve_cosign(base: Path, source: str, cosign: Path) -> Path:
+    """Put cosign where install.sh looks for it on GitHub or the mirror."""
+    d = base / source / COSIGN_VERSION
+    d.mkdir(parents=True, exist_ok=True)
+    for asset in COSIGN_ASSETS:
+        (d / asset).unlink(missing_ok=True)
+        (d / asset).symlink_to(cosign)
+    return d
+
+
+def write_cosign_pin(trust: Path, hashes: dict[str, str]) -> None:
+    (trust / "versions").mkdir(parents=True, exist_ok=True)
+    (trust / "versions" / "cosign.json").write_text(
+        json.dumps({"version": COSIGN_VERSION, "assets": hashes}, indent=2) + "\n")
+
+
 def write_pin(trust: Path, version: str, hashes: dict[str, str]) -> None:
     (trust / "versions").mkdir(parents=True, exist_ok=True)
     (trust / "versions" / f"{version}.json").write_text(
@@ -95,8 +136,14 @@ def build(out: Path, version: str = DEFAULT_VERSION) -> dict:
     (trust / "keys").mkdir(parents=True, exist_ok=True)
     (trust / "keys" / "vaast-cli-release.pub").write_bytes(pub.read_bytes())
     write_pin(trust, version, hashes)
+    cosign = local_cosign()
+    for source in ("cosign", "mirror"):
+        serve_cosign(out / "release", source, cosign)
+    write_cosign_pin(trust, {asset: file_sha256(cosign) for asset in COSIGN_ASSETS})
     return {"version": version, "key": key, "pub": pub, "dist": dist, "trust": trust,
-            "base": out / "release", "hashes": hashes}
+            "base": out / "release", "hashes": hashes,
+            "cosign_primary": out / "release" / "cosign" / COSIGN_VERSION,
+            "cosign_mirror": out / "release" / "mirror" / COSIGN_VERSION}
 
 
 def main() -> None:

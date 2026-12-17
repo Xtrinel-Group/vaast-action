@@ -16,7 +16,7 @@
     {
       "name": "no-signature-check",
       "file": "scripts/install.sh",
-      "find": "cosign verify-blob ${tlog_flags",
+      "find": "\"$cosign\" verify-blob ${tlog_flags",
       "replace": "true verify-blob ${tlog_flags",
       "test": [
         ".venv/bin/python",
@@ -1125,6 +1125,306 @@
         "mutations/pytest_result_line.py",
         "tests/test_release.py"
       ]
+    },
+    {
+      "name": "cosign-pin-skipped",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cosign-pin-skipped-for-mirror",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "replace": "if [ \"$cosign_from\" != \"$cosign_mirror\" ] && [ \"$cosign_actual\" != \"$cosign_sha\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "cosign-mismatch-falls-through-to-mirror",
+      "file": "scripts/install.sh",
+      "find": "  if download \"$src/$cosign_version/$cosign_asset\" \"$dl/$cosign_asset\"; then",
+      "replace": "  if download \"$src/$cosign_version/$cosign_asset\" \"$dl/$cosign_asset\" && [ \"$(sha256_of \"$dl/$cosign_asset\")\" = \"$cosign_sha\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "tarball-mismatch-retried",
+      "file": "scripts/install.sh",
+      "find": "if [ \"$actual\" != \"$expected\" ]; then",
+      "replace": "if [ \"$actual\" != \"$expected\" ] && ! { fetch \"$file\"; [ \"$(sha256_of \"$dl/$file\")\" = \"$expected\" ]; }; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "partial-download-used",
+      "file": "scripts/install.sh",
+      "find": "    rm -f -- \"$part\"\n    [ \"$attempt\" -lt",
+      "replace": "    mv -f -- \"$part\" \"$dest\"; return 0\n    [ \"$attempt\" -lt",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-tried-first",
+      "file": "scripts/install.sh",
+      "find": "cosign_sources=(\"$cosign_base\")\nif [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources+=(\"$cosign_mirror\")\nfi",
+      "replace": "cosign_sources=(\"$cosign_base\")\nif [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources=(\"$cosign_mirror\" \"$cosign_base\")\nfi",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-always-on",
+      "file": "scripts/install.sh",
+      "find": "if [ \"${VAAST_COSIGN_MIRROR:-false}\" = \"true\" ]; then\n  cosign_sources+=",
+      "replace": "if true; then\n  cosign_sources+=",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "mirror-any-value",
+      "file": "scripts/install.sh",
+      "find": "  *) fail \"cosign-mirror must be true or false",
+      "replace": "  *) true \"cosign-mirror must be true or false",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-retry",
+      "file": "scripts/install.sh",
+      "find": "[ \"$attempt\" -lt \"${#retry_delays[@]}\" ] || return 1",
+      "replace": "return 1",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "extra-attempt",
+      "file": "scripts/install.sh",
+      "find": "[ \"$attempt\" -lt \"${#retry_delays[@]}\" ] || return 1",
+      "replace": "[ \"$attempt\" -le \"${#retry_delays[@]}\" ] || return 1",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "path-cosign-used",
+      "file": "scripts/install.sh",
+      "find": "\"$cosign\" verify-blob ${tlog_flags",
+      "replace": "cosign verify-blob ${tlog_flags",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "no-cosign-pin-sha-check",
+      "file": "scripts/install.sh",
+      "find": "if not (isinstance(sha, str) and re.fullmatch(r\"[0-9a-f]{64}\", sha)):\n    sys.exit(f\"{path} has no sha256 for {asset}\")",
+      "replace": "if sha is None:\n    sys.exit(f\"{path} has no sha256 for {asset}\")",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_install.py",
+        "tests/test_action_yml.py"
+      ]
+    },
+    {
+      "name": "watch-cooldown-ignored",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "if [ \"$age_days\" -lt \"$cooldown_days\" ]; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "A day-old cosign release would be offered straight away."
+    },
+    {
+      "name": "watch-cooldown-off-by-one",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "if [ \"$age_days\" -lt \"$cooldown_days\" ]; then",
+      "replace": "if [ \"$age_days\" -le \"$cooldown_days\" ]; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "The cooldown is 7 days, not 8."
+    },
+    {
+      "name": "watch-cooldown-default",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "cooldown_days=\"${COOLDOWN_DAYS:-7}\"",
+      "replace": "cooldown_days=\"${COOLDOWN_DAYS:-0}\"",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "The default cooldown has to match Dependabot's 7 days."
+    },
+    {
+      "name": "watch-textual-compare",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "sys.exit(0 if v(sys.argv[2]) > v(sys.argv[1]) else 1)",
+      "replace": "sys.exit(0 if sys.argv[2] > sys.argv[1] else 1)",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "v2.10.0 would look older than v2.9.0."
+    },
+    {
+      "name": "watch-different-not-newer",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "sys.exit(0 if v(sys.argv[2]) > v(sys.argv[1]) else 1)",
+      "replace": "sys.exit(0 if v(sys.argv[2]) != v(sys.argv[1]) else 1)",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "A pin ahead of /latest would get a downgrade issue."
+    },
+    {
+      "name": "watch-no-dedupe",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "if grep -Fxq -- \"$title\" <<<\"$open_titles\"; then",
+      "replace": "if false; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "Every weekly run would open another issue."
+    },
+    {
+      "name": "watch-dedupe-substring",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "if grep -Fxq -- \"$title\" <<<\"$open_titles\"; then",
+      "replace": "if grep -Fq -- \"$title\" <<<\"$open_titles\"; then",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "A longer title containing this one would suppress the issue."
+    },
+    {
+      "name": "watch-tag-not-checked",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "[[ \"${latest:-}\" =~ $semver ]] || fail",
+      "replace": "true || fail",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "An odd tag would go into an issue title, and pre-release tags would be offered."
+    },
+    {
+      "name": "watch-pin-not-checked",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "[[ \"$pinned\" =~ $semver ]] || fail",
+      "replace": "true || fail",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "A malformed pin would be compared as if it were a version."
+    },
+    {
+      "name": "watch-list-failure-ignored",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "--jq '.[] | select(.pull_request == null) | .title')\" ||\n  fail \"Couldn't list this repo's open issues.\"",
+      "replace": "--jq '.[] | select(.pull_request == null) | .title')\" || true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "If listing fails it would open a possibly duplicate issue."
+    },
+    {
+      "name": "watch-create-failure-ignored",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "--jq '.html_url' >/dev/null ||\n  fail \"Couldn't open the issue.\"",
+      "replace": "--jq '.html_url' >/dev/null || true",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "A failed issue create would look like success."
+    },
+    {
+      "name": "watch-no-signature-step",
+      "file": ".github/scripts/cosign-pin-watch.sh",
+      "find": "1. Download \\`cosign_checksums.txt\\` for $latest and check its signature.",
+      "replace": "1. Download \\`cosign_checksums.txt\\` for $latest.",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "The issue must tell whoever moves the pin to check the checksums' signature."
+    },
+    {
+      "name": "watch-workflow-write-all",
+      "file": ".github/workflows/cosign-pin-watch.yml",
+      "find": "      contents: read\n      issues: write # open the reminder issue",
+      "replace": "      contents: write\n      issues: write # open the reminder issue",
+      "test": [
+        ".venv/bin/python",
+        "mutations/pytest_result_line.py",
+        "tests/test_cosign_watch.py"
+      ],
+      "why": "The job only needs to read the repo and write issues."
     }
   ]
 }

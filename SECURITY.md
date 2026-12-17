@@ -15,7 +15,9 @@ The action downloads the `vaast` CLI from `https://r2.xtrinel.com/vaast-cli/<ver
 1. The tarball's sha256 must equal the hash pinned in this repository (`versions/<version>.json`). The pin is part of the action ref you use, so nothing on the download server can change what runs.
 2. `SHA256SUMS` must have a valid cosign signature (with a transparency log entry) from the VAAST release key in `keys/vaast-cli-release.pub`, which also lives in this repository and is never downloaded. Its line for the tarball must match the pinned hash.
 
-Neither check can be turned off. If either fails, nothing is unpacked or run. cosign itself is installed with `sigstore/cosign-installer` pinned to a commit, at a fixed cosign version.
+Neither check can be turned off. If either fails, nothing is unpacked or run.
+
+cosign itself is downloaded by the action at a fixed version and run only if its sha256 matches `versions/cosign.json`, which also lives in this repository. It comes from GitHub's sigstore/cosign release, or, with `cosign-mirror: true`, from `https://r2.xtrinel.com/cosign/` after GitHub has failed. Both are checked against the same pin, so the source can't change what runs. Downloads are retried on network errors and every attempt starts from scratch, so a partial download is never used. A hash or signature mismatch fails the job straight away and is never retried.
 
 ## Runs this action refuses
 
