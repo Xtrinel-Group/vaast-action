@@ -69,7 +69,7 @@ I'd pin the action to a full commit SHA rather than `@v1`, and let Dependabot ke
 | Output | |
 |---|---|
 | `skipped` | `true` when the scan was skipped (fork or Dependabot pull request without a token). |
-| `exit-code` | `vaast`'s exit code: 0 clean, 1 findings, 2 config error, 3 auth, 4 target unreachable. |
+| `exit-code` | `vaast`'s exit code: 0 clean, 1 findings, 2 config error, 3 permanent error (missing or rejected token, no entitlement, a request the API refuses), 4 retryable error (network, DNS, TLS or proxy failure, API rate limit or server error) or a target that couldn't be evaluated. Before CLI 0.1.0-rc.4, an unreachable API was 3. |
 | `report-dir` | Directory with `junit.xml`, `vaast.json` and `pr-comment.md`. It's under `$RUNNER_TEMP`, not in your workspace. Use it to upload the reports as an artifact. |
 
 ## Pull request comment

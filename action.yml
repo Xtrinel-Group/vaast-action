@@ -28,7 +28,7 @@ inputs:
     description: >-
       vaast CLI version. Only versions this action has a pinned hash for can be used.
     required: false
-    default: 0.1.0-rc.3
+    default: 0.1.0-rc.4
   fork-behavior:
     description: >-
       What to do when there's no token because the run is a fork pull request or a
@@ -57,7 +57,7 @@ outputs:
     description: "`true` when the scan was skipped (fork or Dependabot pull request without a token)."
     value: ${{ steps.guard.outputs.skip }}
   exit-code:
-    description: vaast's exit code (0 clean, 1 findings, 2 config, 3 auth, 4 unreachable).
+    description: vaast's exit code (0 clean, 1 findings, 2 config, 3 permanent auth/API error, 4 retryable error or target not evaluated).
     value: ${{ steps.scan.outputs.exit-code }}
   report-dir:
     description: Directory with vaast's reports (junit.xml, vaast.json, pr-comment.md), outside the workspace.
